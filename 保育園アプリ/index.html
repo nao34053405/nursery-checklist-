@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="保育園チェック">
+<link rel="manifest" href="manifest.json">
+<title>保育園チェックリスト</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+  background: #f5f5f5;
+  color: #333;
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+
+/* ヘッダー */
+.header {
+  background: linear-gradient(135deg, #FF6B9D, #C084FC);
+  color: white;
+  padding: 16px 20px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.header-icons {
+  font-size: 24px;
+  letter-spacing: 8px;
+  margin-bottom: 4px;
+  opacity: 0.9;
+}
+.header h1 { font-size: 18px; font-weight: 700; }
+.header .date { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+.header .progress-bar {
+  background: rgba(255,255,255,0.3);
+  border-radius: 10px;
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.header .progress-fill {
+  background: white;
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+.header .progress-text {
+  font-size: 12px;
+  margin-top: 4px;
+  opacity: 0.9;
+}
+
+/* 子どもタブ */
+.child-tabs {
+  display: flex;
+  background: white;
+  padding: 12px 16px;
+  gap: 12px;
+  border-bottom: 1px solid #eee;
+}
+.child-tab {
+  flex: 1;
+  padding: 14px 12px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 14px;
+  transition: all 0.2s;
+  border: 2px solid #eee;
+  background: #f8f8f8;
+  color: #999;
+}
+.child-tab.active-minami {
+  color: white;
+  background: linear-gradient(135deg, #FF6B9D, #FF8FB1);
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(255,107,157,0.3);
+}
+.child-tab.active-hinata {
+  color: white;
+  background: linear-gradient(135deg, #4DA6FF, #7BC0FF);
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(77,166,255,0.3);
+}
+.child-tab .emoji { font-size: 22px; display: block; margin-bottom: 4px; }
+
+/* セクション */
+.section {
+  margin: 12px 16px;
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.section-header {
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-header .badge {
+  background: rgba(255,255,255,0.3);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  margin-left: auto;
+}
+.bg-morning { background: linear-gradient(135deg, #FF9A56, #FF6B35); }
+.bg-arrival { background: linear-gradient(135deg, #4DA6FF, #2E7DD1); }
+.bg-leaving { background: linear-gradient(135deg, #7C5CFC, #5B3FD1); }
+.bg-weekly { background: linear-gradient(135deg, #2ECC71, #1DAF5C); }
+.bg-monthly { background: linear-gradient(135deg, #95A5A6, #7F8C8D); }
+.bg-anytime { background: linear-gradient(135deg, #E67E22, #D35400); }
+
+/* チェック項目 */
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.check-item:last-child { border-bottom: none; }
+.check-item:active { background: #f8f8f8; }
+.check-item.checked { opacity: 0.5; }
+.check-item.checked .item-text { text-decoration: line-through; }
+
+.checkbox {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ddd;
+  flex-shrink: 0;
+  margin-right: 12px;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.checked .checkbox {
+  border-color: #2ECC71;
+  background: #2ECC71;
+}
+.checked .checkbox::after {
+  content: '\2713';
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.item-text { font-size: 15px; line-height: 1.5; flex: 1; }
+.item-note { font-size: 12px; color: #999; margin-top: 2px; }
+
+/* 完了メッセージ */
+.complete-msg {
+  text-align: center;
+  padding: 40px 20px;
+  display: none;
+}
+.complete-msg.show { display: block; }
+.complete-msg .emoji-big { font-size: 48px; }
+.complete-msg .msg-text { font-size: 16px; font-weight: 600; margin-top: 8px; color: #333; }
+.complete-msg .msg-sub { font-size: 13px; color: #999; margin-top: 4px; }
+
+/* リセットボタン */
+.reset-btn {
+  display: block;
+  margin: 20px auto;
+  padding: 10px 24px;
+  background: none;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  color: #999;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 非表示 */
+.hidden { display: none; }
+
+/* 曜日ラベル */
+.day-label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 4px;
+}
+.day-mon { background: #E8F5E9; color: #2E7D32; }
+.day-wed { background: #FFF3E0; color: #E65100; }
+.day-weekly { background: #E3F2FD; color: #1565C0; }
+.day-monthly { background: #F3E5F5; color: #6A1B9A; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 id="headerTitle">保育園チェックリスト</h1>
+  <div class="date" id="dateDisplay"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-text" id="progressText"></div>
+</div>
+
+<div class="child-tabs">
+  <button class="child-tab active-minami" id="tabMinami" onclick="switchChild('minami')">
+    <span class="emoji">🎀</span>美波
+  </button>
+  <button class="child-tab" id="tabHinata" onclick="switchChild('hinata')">
+    <span class="emoji">🚀</span>陽太
+  </button>
+</div>
+
+<div id="content"></div>
+
+<div class="complete-msg" id="completeMsg">
+  <div class="emoji-big">🎉</div>
+  <div class="msg-text">全部できたね！いってらっしゃい！</div>
+  <div class="msg-sub">今日もがんばろう</div>
+</div>
+
+<button class="reset-btn" onclick="resetChecks()">チェックをリセット</button>
+
+<script>
+// データ定義
+const DATA = {
+  minami: {
+    morning: {
+      title: '☀️ 朝の準備',
+      bgClass: 'bg-morning',
+      items: [
+        { id: 'm_water', text: '水筒を準備する', days: 'daily' },
+        { id: 'm_cup', text: 'コップを準備する', days: 'daily' },
+        { id: 'm_sheet', text: 'シーツを変える', days: [3], dayLabel: '水曜', dayClass: 'day-wed' },
+      ]
+    },
+    anytime: {
+      title: '📋 適宜チェック',
+      bgClass: 'bg-anytime',
+      items: [
+        { id: 'm_clothes', text: '着替えの在庫を確認（帰りに）', days: 'daily',
+          note: '1枚になっていたら補充：長袖3枚・長ズボン3枚・肌着1枚・パンツ1枚' },
+      ]
+    }
+  },
+  hinata: {
+    morning: {
+      title: '☀️ 朝の準備',
+      bgClass: 'bg-morning',
+      items: [
+        { id: 'h_app', text: '連絡帳アプリを記入する', days: 'daily' },
+        { id: 'h_pass', text: '保護者証を持っていく', days: 'daily' },
+        { id: 'h_clothes', text: '上服・ズボン・肌着を準備', days: 'daily' },
+        { id: 'h_apron', text: '食事用エプロンを準備', days: 'daily' },
+        { id: 'h_cot_bring', text: 'コットと布団カバーを持っていく', days: [1], dayLabel: '月曜', dayClass: 'day-mon' },
+        { id: 'h_nail', text: '爪チェック → 短く切っておく', days: [1], dayLabel: '月曜', dayClass: 'day-mon' },
+      ]
+    },
+    arrival: {
+      title: '🏫 保育園に着いたら',
+      bgClass: 'bg-arrival',
+      items: [
+        { id: 'h_cot_set', text: 'コットと布団カバーを変える', days: [1], dayLabel: '月曜', dayClass: 'day-mon' },
+        { id: 'h_shoes', text: '靴を下駄箱に入れる', days: 'daily' },
+        { id: 'h_socks', text: '靴下を靴下入れに入れる', days: 'daily' },
+        { id: 'h_badge', text: '名札をつける', days: 'daily' },
+        { id: 'h_set', text: '服・ズボン・肌着・おむつを1セットにまとめてセット', days: 'daily' },
+        { id: 'h_diaper5', text: 'おむつ5枚セットの在庫確認（なければ補充）', days: 'daily' },
+        { id: 'h_jacket', text: '上着を上着かけにかける', days: 'daily' },
+        { id: 'h_basket', text: 'かごを廊下から室内に持っていく', days: 'daily' },
+        { id: 'h_apron2', text: 'エプロン2枚をエプロン入れに補充', days: 'daily' },
+      ]
+    },
+    leaving: {
+      title: '🏠 お迎え時',
+      bgClass: 'bg-leaving',
+      items: [
+        { id: 'h_badge_off', text: '名札を外して名札箱に入れる', days: 'daily' },
+        { id: 'h_socks_get', text: '靴下入れから靴下を取る', days: 'daily' },
+        { id: 'h_dirty', text: '汚れ物入れを確認 → ビニール袋を持ち帰り', days: 'daily' },
+        { id: 'h_newbag', text: '新しいビニール袋をセットしておく', days: 'daily' },
+      ]
+    },
+    weekly: {
+      title: '📅 毎週やること',
+      bgClass: 'bg-weekly',
+      items: [
+        { id: 'h_hat', text: '帽子を持ち帰り', days: 'weekly', dayLabel: '毎週', dayClass: 'day-weekly' },
+        { id: 'h_jacket_w', text: '上着を持ち帰り', days: 'weekly', dayLabel: '毎週', dayClass: 'day-weekly' },
+      ]
+    },
+    monthly: {
+      title: '📆 月1回やること',
+      bgClass: 'bg-monthly',
+      items: [
+        { id: 'h_outside_shoes', text: '外靴を持ち帰り・サイズチェック・洗う', days: 'monthly', dayLabel: '月1回', dayClass: 'day-monthly' },
+      ]
+    },
+    anytime: {
+      title: '📋 適宜チェック',
+      bgClass: 'bg-anytime',
+      items: [
+        { id: 'h_diaper_pack', text: 'おむつ1パックなくなったら全部名前を書いて持っていく', days: 'anytime' },
+      ]
+    }
+  }
+};
+
+let currentChild = 'minami';
+let checks = {};
+
+// 日付・曜日
+const DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+function getToday() {
+  const now = new Date();
+  return {
+    date: now.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' }),
+    dayOfWeek: now.getDay(),
+    dayName: DAYS[now.getDay()],
+    dateKey: now.toISOString().split('T')[0]
+  };
+}
+
+// ローカルストレージ
+function loadChecks() {
+  const today = getToday();
+  const saved = localStorage.getItem('nursery_checks');
+  if (saved) {
+    const data = JSON.parse(saved);
+    if (data.date === today.dateKey) {
+      checks = data.checks || {};
+      return;
+    }
+  }
+  // 日付が変わったらリセット（週次・月次以外）
+  checks = {};
+  saveChecks();
+}
+
+function saveChecks() {
+  const today = getToday();
+  localStorage.setItem('nursery_checks', JSON.stringify({
+    date: today.dateKey,
+    checks: checks
+  }));
+}
+
+// 表示すべきアイテムかどうか
+function shouldShow(item) {
+  const today = getToday();
+  if (item.days === 'daily') return true;
+  if (item.days === 'weekly') return true;
+  if (item.days === 'monthly') return true;
+  if (item.days === 'anytime') return true;
+  if (Array.isArray(item.days)) {
+    return item.days.includes(today.dayOfWeek);
+  }
+  return true;
+}
+
+// レンダリング
+function render() {
+  const today = getToday();
+  document.getElementById('dateDisplay').textContent = `${today.date}（${today.dayName}）`;
+
+  const data = DATA[currentChild];
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+
+  // タブのスタイル
+  document.getElementById('tabMinami').className = currentChild === 'minami' ? 'child-tab active-minami' : 'child-tab';
+  document.getElementById('tabHinata').className = currentChild === 'hinata' ? 'child-tab active-hinata' : 'child-tab';
+
+  let totalItems = 0;
+  let checkedItems = 0;
+
+  for (const sectionKey of Object.keys(data)) {
+    const section = data[sectionKey];
+    const visibleItems = section.items.filter(shouldShow);
+    if (visibleItems.length === 0) continue;
+
+    const sectionEl = document.createElement('div');
+    sectionEl.className = 'section';
+
+    const sectionChecked = visibleItems.filter(item => checks[item.id]).length;
+    totalItems += visibleItems.length;
+    checkedItems += sectionChecked;
+
+    sectionEl.innerHTML = `
+      <div class="section-header ${section.bgClass}">
+        ${section.title}
+        <span class="badge">${sectionChecked}/${visibleItems.length}</span>
+      </div>
+    `;
+
+    visibleItems.forEach(item => {
+      const isChecked = checks[item.id] || false;
+      const itemEl = document.createElement('div');
+      itemEl.className = `check-item ${isChecked ? 'checked' : ''}`;
+      itemEl.onclick = () => toggleCheck(item.id);
+
+      let labelHtml = '';
+      if (item.dayLabel) {
+        labelHtml = `<span class="day-label ${item.dayClass}">${item.dayLabel}</span>`;
+      }
+
+      itemEl.innerHTML = `
+        <div class="checkbox"></div>
+        <div>
+          <div class="item-text">${labelHtml}${item.text}</div>
+          ${item.note ? `<div class="item-note">${item.note}</div>` : ''}
+        </div>
+      `;
+
+      sectionEl.appendChild(itemEl);
+    });
+
+    content.appendChild(sectionEl);
+  }
+
+  // プログレスバー
+  const pct = totalItems > 0 ? Math.round((checkedItems / totalItems) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${checkedItems}/${totalItems} 完了（${pct}%）`;
+
+  // 完了メッセージ
+  const completeMsg = document.getElementById('completeMsg');
+  if (totalItems > 0 && checkedItems === totalItems) {
+    completeMsg.classList.add('show');
+  } else {
+    completeMsg.classList.remove('show');
+  }
+
+  // ヘッダー色
+  const header = document.querySelector('.header');
+  if (currentChild === 'minami') {
+    header.style.background = 'linear-gradient(135deg, #FF6B9D, #C084FC)';
+  } else {
+    header.style.background = 'linear-gradient(135deg, #4DA6FF, #7C5CFC)';
+  }
+}
+
+function toggleCheck(id) {
+  checks[id] = !checks[id];
+  saveChecks();
+  render();
+}
+
+function switchChild(child) {
+  currentChild = child;
+  render();
+}
+
+function resetChecks() {
+  if (confirm('チェックをリセットしますか？')) {
+    checks = {};
+    saveChecks();
+    render();
+  }
+}
+
+// 初期化
+loadChecks();
+render();
+</script>
+</body>
+</html>
